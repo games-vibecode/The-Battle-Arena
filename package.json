@@ -1,0 +1,29 @@
+{
+  "name": "coroas-de-ladrilho",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jogo de estratégia 4X por turnos no navegador, com partidas na rede local.",
+  "scripts": {
+    "start": "node server.js",
+    "build": "node tools/build.js",
+    "test": "node tools/test-unit.js && node tools/test-security.js && node tools/test-rules.js && node tools/test-lan.js && node tools/test-browser.js && node tools/test-browser-lan.js",
+    "test:unit": "node tools/test-unit.js",
+    "test:security": "node tools/test-security.js",
+    "test:rules": "node tools/test-rules.js",
+    "test:lan": "node tools/test-lan.js",
+    "test:browser": "node tools/test-browser.js",
+    "test:browser-lan": "node tools/test-browser-lan.js",
+    "shots": "node tools/showcase.js",
+    "format": "prettier --write src tools server.js"
+  },
+  "prettier": {
+    "printWidth": 120,
+    "singleQuote": true,
+    "semi": true,
+    "trailingComma": "none",
+    "arrowParens": "avoid"
+  },
+  "devDependencies": {
+    "prettier": "^3.3.3"
+  }
+}

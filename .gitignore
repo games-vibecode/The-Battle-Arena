@@ -1,0 +1,6 @@
+node_modules/
+sala-salva.json
+tools/out/
+.env
+.env.*
+*.log

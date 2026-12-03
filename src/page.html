@@ -1,0 +1,354 @@
+<title>Coroas de Ladrilho</title>
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap"
+/>
+<style>
+  /* @include style.css */
+</style>
+
+<canvas id="cv" aria-label="Mapa do jogo"></canvas>
+<header id="hud" hidden>
+  <div class="chip"><span class="swatch" id="hTribe"></span><b id="hName"></b></div>
+  <div class="chip" title="Estrelas (renda por turno)">
+    <b class="gold num" id="hStars">0</b><small class="num" id="hInc"></small>
+  </div>
+  <div class="chip"><small>Turno</small><b class="num" id="hTurn">1</b></div>
+  <div class="chip"><small>Pontos</small><b class="num" id="hScore">0</b></div>
+  <div class="chip" id="hWhoChip">
+    <span class="swatch" id="hWhoSw"></span><small id="hWho"></small><b class="num" id="hTimer"></b>
+  </div>
+  <span class="spacer"></span>
+  <button class="btn" id="bChat" hidden>Chat</button>
+  <button class="btn" id="bGuide">Guia</button>
+  <button class="btn" id="bHelp">Regras</button>
+  <button class="btn" id="bTasks">Tarefas</button>
+  <button class="btn" id="bDiplo">Diplomacia</button>
+  <button class="btn" id="bTech">Tecnologias</button>
+  <button class="btn primary" id="bEnd">Encerrar turno</button>
+</header>
+<form id="chatbox" hidden>
+  <input id="chatIn" maxlength="120" placeholder="Mensagem para a sala" autocomplete="off" /><button class="btn">
+    Enviar
+  </button>
+</form>
+<section id="panel" hidden></section>
+<ul id="board" hidden></ul>
+<div id="summary" hidden>
+  <h3>Enquanto você esperava</h3>
+  <ul id="sumList"></ul>
+  <button class="btn" id="bSumOk">Entendi</button>
+</div>
+<div id="coach" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+
+<div class="modal" id="start">
+  <div class="card">
+    <h1 class="logo">
+      Coroas de Ladrilho<span>Vikings, romanos, astecas, persas e chineses disputam a mesma ilha, turno a turno.</span>
+    </h1>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabLocal" aria-selected="true">Neste computador</button
+      ><button role="tab" id="tabLan" aria-selected="false">Rede local (LAN)</button>
+    </div>
+    <div id="paneLocal">
+      <div class="opt">
+        <h4>Sua civilização</h4>
+        <div class="tribes" id="oTribe"></div>
+      </div>
+      <div class="opt">
+        <h4>Jogadores humanos neste computador</h4>
+        <div class="seg" id="oHumans"></div>
+        <p class="hint">
+          Com mais de um, vocês revezam o mesmo computador. Uma tela de espera esconde o mapa entre os turnos.
+        </p>
+      </div>
+      <div class="opt">
+        <h4>Rivais controlados pela IA</h4>
+        <div class="seg" id="oAi"></div>
+      </div>
+      <div class="opt">
+        <h4>Tamanho do mapa</h4>
+        <div class="seg" id="oSize"></div>
+      </div>
+      <div class="opt">
+        <h4>Tipo de mapa</h4>
+        <div class="seg" id="oMap"></div>
+      </div>
+      <div class="opt">
+        <h4>Modo</h4>
+        <div class="seg" id="oMode"></div>
+      </div>
+      <div class="opt" id="oTargetWrap">
+        <h4>Meta de pontos (Glória)</h4>
+        <div class="seg" id="oTarget"></div>
+      </div>
+      <div class="opt">
+        <h4>Tempo por turno</h4>
+        <div class="seg" id="oTimer"></div>
+      </div>
+      <div class="opt">
+        <h4>Dificuldade da IA</h4>
+        <div class="seg" id="oDiff"></div>
+      </div>
+      <div class="go">
+        <button class="btn primary" id="bStart">Começar partida</button
+        ><button class="btn" id="bContinue" hidden></button><button class="btn" id="bHelp2">Como jogar</button>
+      </div>
+    </div>
+    <div id="paneLan" hidden>
+      <div id="lanOff">
+        <p>
+          Para jogar em rede, um computador precisa rodar o servidor da sala. Na pasta do jogo, execute
+          <code>node server.js</code> e abra o endereço que ele mostrar. Os colegas abrem o mesmo endereço no navegador
+          deles, na mesma rede.
+        </p>
+        <p class="hint">Esta página não foi aberta pelo servidor, então o modo em rede está desligado aqui.</p>
+      </div>
+      <div id="lanOn" hidden>
+        <div class="opt">
+          <h4>Seu nome</h4>
+          <input class="field" id="lanName" maxlength="18" placeholder="Ex.: Ana" />
+        </div>
+        <div class="opt" id="lanPassWrap" hidden>
+          <h4>Senha da sala</h4>
+          <input class="field" id="lanPass" type="password" maxlength="40" autocomplete="off" />
+        </div>
+        <div class="go"><button class="btn primary" id="bJoin">Entrar na sala</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="lobby" hidden>
+  <div class="card">
+    <h2>Sala na rede local</h2>
+    <p id="lobbyAddr" class="hint"></p>
+    <div class="opt">
+      <h4>Jogadores na sala</h4>
+      <ul class="players" id="lobbyPlayers"></ul>
+    </div>
+    <div class="opt">
+      <h4>Escolha sua civilização</h4>
+      <div class="tribes" id="lobbyTribes"></div>
+    </div>
+    <div id="lobbyHost">
+      <div class="opt">
+        <h4>Vagas extras para a IA</h4>
+        <div class="seg" id="lAi"></div>
+      </div>
+      <div class="opt">
+        <h4>Tamanho do mapa</h4>
+        <div class="seg" id="lSize"></div>
+      </div>
+      <div class="opt">
+        <h4>Tipo de mapa</h4>
+        <div class="seg" id="lMap"></div>
+      </div>
+      <div class="opt">
+        <h4>Turnos</h4>
+        <div class="seg" id="lSimul"></div>
+        <p class="hint">
+          Todos ao mesmo tempo: cada um joga seu turno junto com os outros e clica em Estou pronto. A IA joga depois.
+          Bem mais rápido em grupo.
+        </p>
+      </div>
+      <div class="opt">
+        <h4>Modo</h4>
+        <div class="seg" id="lMode"></div>
+      </div>
+      <div class="opt" id="lTargetWrap">
+        <h4>Meta de pontos (Glória)</h4>
+        <div class="seg" id="lTarget"></div>
+      </div>
+      <div class="opt">
+        <h4>Tempo por turno</h4>
+        <div class="seg" id="lTimer"></div>
+      </div>
+      <div class="opt">
+        <h4>Dificuldade da IA</h4>
+        <div class="seg" id="lDiff"></div>
+      </div>
+    </div>
+    <p id="lobbyGuest" class="hint"></p>
+    <div class="go">
+      <button class="btn primary" id="bLanStart">Começar partida</button
+      ><button class="btn" id="bLanResume" hidden>Retomar partida salva</button><span class="hint" id="lobbyWhy"></span>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="curtain" hidden>
+  <div class="card" style="max-width: 520px; text-align: center">
+    <h2 id="curTitle"></h2>
+    <p id="curSub" style="margin-inline: auto"></p>
+    <div class="go" style="justify-content: center">
+      <button class="btn primary" id="bCurtain">Começar meu turno</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="diplo" hidden>
+  <div class="card" style="max-width: 760px">
+    <button class="btn close" data-close="diplo">Fechar</button>
+    <h2>Diplomacia</h2>
+    <p>
+      Em paz, ninguém ataca nem entra nas cidades do outro. Quem declara guerra só pode propor paz de novo depois de 3
+      turnos. Embaixadas pedem Diplomacia e rendem +1 ★ por turno para os dois lados.
+    </p>
+    <ul class="dlist" id="diploList"></ul>
+  </div>
+</div>
+<div class="modal" id="tasks" hidden>
+  <div class="card">
+    <button class="btn close" data-close="tasks">Fechar</button>
+    <h2>Tarefas e monumentos</h2>
+    <p>
+      Cada tarefa cumprida libera um monumento. Erga-o num campo livre do seu território: +3 de população e +400 pontos.
+    </p>
+    <ul class="tlist" id="taskList"></ul>
+  </div>
+</div>
+<div class="modal" id="techs" hidden>
+  <div class="card">
+    <button class="btn close" data-close="techs">Fechar</button>
+    <h2>Tecnologias</h2>
+    <p id="techInfo"></p>
+    <div class="tree" id="tree"></div>
+  </div>
+</div>
+<div class="modal" id="level" hidden>
+  <div class="card" style="max-width: 560px">
+    <h2 id="lvTitle"></h2>
+    <p id="lvSub"></p>
+    <div class="choices" id="lvChoices"></div>
+  </div>
+</div>
+<div class="modal" id="over" hidden>
+  <div class="card" style="max-width: 640px">
+    <h2 id="ovTitle"></h2>
+    <p id="ovSub"></p>
+    <div id="ovTable"></div>
+    <div class="go">
+      <button class="btn primary" id="bAgain">Nova partida</button
+      ><button class="btn" data-close="over">Ver o mapa</button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="help" hidden>
+  <div class="card help">
+    <button class="btn close" data-close="help">Fechar</button>
+    <h2>Como jogar</h2>
+    <h4>Turnos e estrelas</h4>
+    <ul>
+      <li>
+        Cada cidade rende estrelas no início do seu turno: o nível da cidade, +1 na capital, +1 por oficina, +1 por
+        parque, mais a renda dos mercados.
+      </li>
+      <li>
+        Gaste estrelas em tecnologias, unidades, colheitas, construções e estradas. Sobras ficam para o próximo turno.
+      </li>
+      <li>Cada unidade pode mover e atacar uma vez por turno. Unidades recém-treinadas só agem no turno seguinte.</li>
+    </ul>
+    <h4>Cidades</h4>
+    <ul>
+      <li>
+        Colher recursos e construir no território dá população. Para passar do nível N ao N+1 são precisos N+1 de
+        população.
+      </li>
+      <li>
+        Recompensas por nível: oficina ou explorador (2), muralha ou recursos (3), população ou fronteiras (4), parque
+        ou colosso (5+).
+      </li>
+      <li>Cada cidade sustenta nível + 1 unidades.</li>
+      <li>
+        Para conquistar uma aldeia ou cidade, termine o turno com uma unidade sobre ela e use Capturar no turno
+        seguinte.
+      </li>
+      <li>Ligue uma cidade à capital por estradas para ganhar +1 de população nas duas.</li>
+    </ul>
+    <h4>Construções</h4>
+    <ul>
+      <li>
+        Fazenda, mina, serraria e porto dão população. Moinho, forja e serralheria dão população por construção vizinha
+        do tipo certo.
+      </li>
+      <li>Mercado rende +1 estrela por turno para cada moinho, forja ou serralheria vizinha.</li>
+      <li>Templos (campo, montanha, água e floresta) crescem um nível a cada 3 turnos e rendem mais pontos.</li>
+      <li>
+        Estradas fazem o movimento entre casas com estrada ou cidade custar meio ponto, e ignoram a parada da floresta.
+      </li>
+    </ul>
+    <h4>Combate</h4>
+    <ul>
+      <li>
+        Força de ataque = ataque × vida atual ÷ vida máxima. Força de defesa = defesa × vida atual ÷ vida máxima ×
+        bônus.
+      </li>
+      <li>
+        Dano = arredonda(força de ataque ÷ total × ataque × 4,5). Se o defensor sobreviver e o atacante estiver ao
+        alcance, ele contra-ataca com a mesma conta usando a defesa.
+      </li>
+      <li>
+        Bônus de defesa ×1,5: cidade própria (unidades com Fortificar), floresta com Arquearia, montanha com Escalada,
+        água com Aquatismo. Muralha: ×4.
+      </li>
+      <li>
+        Unidade corpo a corpo que mata avança para a casa do inimigo. Com 3 abates ela vira veterana (+5 de vida máxima
+        e cura total).
+      </li>
+      <li>Floresta, montanha e casas vizinhas a inimigos encerram o movimento.</li>
+    </ul>
+    <h4>Novidades</h4>
+    <ul>
+      <li>
+        Cada civilização tem uma unidade exclusiva (marcada com ✦): Berserker, Legionário, Guerreiro-Jaguar, Imortal e
+        Besteiro.
+      </li>
+      <li>
+        Espião (Diplomacia) é invisível para quem não estiver ao lado dele. Ao entrar numa cidade inimiga vazia, rouba
+        estrelas e solta Adagas.
+      </li>
+      <li>
+        Com Guerra Naval, seus barcos viram Couraçados, que causam metade do dano às unidades inimigas vizinhas do alvo.
+      </li>
+      <li>Baleias aparecem no oceano. Com Navegação, caçá-las dá +10 ★.</li>
+      <li>Diplomacia: proponha paz, declare guerra e abra embaixadas.</li>
+      <li>Tarefas: cumpra metas e erga monumentos.</li>
+      <li>O jogo salva sozinho no navegador a cada turno. Na rede local, o servidor salva a partida num arquivo.</li>
+    </ul>
+    <h4>Modos</h4>
+    <ul>
+      <li>Dominação: elimine todos os rivais.</li>
+      <li>Perfeição: maior pontuação ao fim de 30 turnos.</li>
+      <li>Glória: o primeiro a atingir a meta de pontos vence.</li>
+      <li>
+        Capitais: o primeiro a controlar todas as capitais originais vence. Se ninguém conseguir em 40 turnos, vence
+        quem tiver mais capitais.
+      </li>
+    </ul>
+    <h4>Em grupo</h4>
+    <ul>
+      <li>Neste computador: até 4 humanos revezam o mesmo computador.</li>
+      <li>
+        Na rede local: rode <code>node server.js</code> num computador e todos abrem o endereço mostrado. Até 5
+        jogadores. Vagas vazias ficam com a IA, e quem cair da rede é substituído pela IA até voltar.
+      </li>
+      <li>O tempo por turno mantém o ritmo. Quando ele acaba, o turno é encerrado automaticamente.</li>
+      <li>Turnos simultâneos: todos os humanos jogam ao mesmo tempo e clicam em Estou pronto.</li>
+      <li>Quem entrar com a partida em andamento pode assumir uma vaga que esteja fora da rede.</li>
+    </ul>
+    <h4>Controles</h4>
+    <ul>
+      <li>
+        Arraste para mover o mapa, use a roda do mouse para zoom e as setas do teclado para andar. Enter encerra o
+        turno. Toque numa unidade sua para ver para onde ela vai (pontos) e quem pode atacar (anel vermelho com o dano
+        previsto).
+      </li>
+      <li>Toque de novo na mesma casa para alternar entre a unidade e o terreno ou cidade abaixo dela.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+  /* @include js */
+</script>
